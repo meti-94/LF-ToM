@@ -132,6 +132,16 @@ dmypy.json
 
 # data
 data/*
+!data/esc_tom.json
+!data/mi_tom.json
+!data/pfg_tom.json
+!data/sotopia_tom_gold.json
+!data/tomato_fb_tom.json
+!data/tomato_first_tom.json
+!data/tomato_second_tom.json
+
+# local eval results; regenerate with the scripts below
+outputs/
 
 # deprecated
 deprecated/*

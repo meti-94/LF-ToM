@@ -41,7 +41,59 @@ Sotopia is an open-ended social learning environment that allows agents to inter
 }
 ```
 
+## DialTom and ToMATO evaluation
 
+This branch adds gold-script theory-of-mind scoring on top of Sotopia. The model reads the original dialogue and answers the labeled multiple-choice question. It does not rewrite the conversation. A second script then asks for the next utterance, with the correct mental-state statement shown in that method's format.
+
+| Dataset | Questions | Next utterance |
+|---|---|---|
+| DialTom: ESC, MI, PFG | `eval_dialtom_tom.py` | `eval_dialtom_next_uttrance.py` |
+| ToMATO: false belief, first order, second order | `eval_tomato_tom.py` | `eval_tomato_next_uttrance.py` |
+
+Methods are `basic`, `cot`, `tom_coach`, and `tom_belief`. Dialogue files live in `data/`. Scores are written under `outputs/`, which stays on the machine that ran the eval and is not part of the git history. `eval_counsel_tom.py` and `eval_next_uttrance_tom.py` still launch the DialTom scripts.
+
+Browse the dialogues without an API call:
+
+```bash
+python DialTom_visualizer.py
+python ToMATo_visualizer.py
+```
+
+### Run on a GPU server
+
+The quiz calls the NVIDIA API. The next-utterance score also embeds both lines locally with MiniLM, which uses the locked PyTorch build and does not need a GPU. Install [uv](https://docs.astral.sh/uv/), then from a fresh clone:
+
+```bash
+git clone <your-github-repo-url> sotopia
+cd sotopia
+git checkout sotopia-tom
+uv sync --extra examples
+```
+
+Create a `.env` in the repo root. That file is gitignored.
+
+```bash
+cat > .env << EOF
+OPENAI_API_KEY=your_openai_key_here
+NVIDIA_API_KEY=your_nvidia_key_here
+SOTOPIA_STORAGE_BACKEND=local
+EOF
+```
+
+Smoke test, 10 dialogues from each ToMATO file:
+
+```bash
+uv run --no-dev --env-file .env --with openai \
+  python eval_tomato_tom.py --limit 10 --resume \
+  --model nvidia/nemotron-3.5-lightning-30b-a3b
+
+uv run --no-dev --extra examples --env-file .env --with openai \
+  python eval_tomato_next_uttrance.py --limit 10 --resume \
+  --out-dir outputs/tomato \
+  --model nvidia/nemotron-3.5-lightning-30b-a3b
+```
+
+Omit `--limit` to score every dialogue. DialTom uses the same flags with `eval_dialtom_tom.py` and `eval_dialtom_next_uttrance.py`. Its finished files belong in `outputs/counsel_tom`.
 
 ## Get started
 
@@ -80,8 +132,11 @@ Sotopia uses environment variables for configuration. The recommended way to set
 ```bash
 # Create a .env file
 cat > .env << EOF
-# Required: OpenAI API key
+# Required for the original Sotopia simulations
 OPENAI_API_KEY=your_openai_key_here
+
+# Required for the DialTom and ToMATO eval scripts
+NVIDIA_API_KEY=your_nvidia_key_here
 
 # Storage backend: "redis" (default) or "local"
 SOTOPIA_STORAGE_BACKEND=local
@@ -92,7 +147,8 @@ EOF
 ```
 
 **Environment Variables:**
-- `OPENAI_API_KEY` (required): Your OpenAI API key for running LLM-based simulations
+- `OPENAI_API_KEY` (required for Sotopia simulations): Your OpenAI API key
+- `NVIDIA_API_KEY` (required for DialTom and ToMATO evals): Key for `https://integrate.api.nvidia.com/v1`
 - `SOTOPIA_STORAGE_BACKEND` (optional): Storage backend - `"redis"` (default) or `"local"`
 - `REDIS_OM_URL` (optional): Redis connection string (default: `"redis://localhost:6379"`)
 

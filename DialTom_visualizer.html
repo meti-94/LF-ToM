@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Client and supporter dialogues</title>
+<style>
+:root {
+  --ink: #1e2b28;
+  --muted: #6b7872;
+  --bg: #f3efe6;
+  --paper: #fffdf8;
+  --line: #e3dbcf;
+  --client: #b85a38;
+  --client-soft: #f8ebe4;
+  --support: #24685c;
+  --support-soft: #e5f2ee;
+  --gold: #8a5a10;
+  --gold-soft: #fbf4e2;
+  --gold-line: #e4c77a;
+  --shadow: 0 16px 40px rgba(55, 42, 24, 0.08);
+  --room-wall: #f7f3ea;
+  --room-floor: #e7dccb;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 16px;
+}
+button, input, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button { border: 0; background: none; }
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid #97c4b4;
+  outline-offset: 2px;
+}
+button:disabled { opacity: 0.4; cursor: default; }
+h1, h2, h3, p { margin: 0; }
+svg { display: block; }
+.app {
+  max-width: 1480px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 14px 22px 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.topbar { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; margin-bottom: 10px; flex: none; }
+.heading-block { flex: 1; min-width: 0; }
+.brand { font-family: Inter, "Segoe UI", sans-serif; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.brand strong { color: var(--ink); font-weight: 750; letter-spacing: 0.08em; }
+h1 { font-size: 24px; font-weight: 560; letter-spacing: -0.03em; margin-top: 2px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lede { margin-top: 3px; color: var(--muted); font-size: 14px; }
+.datasets { display: flex; gap: 8px; flex: none; flex-wrap: nowrap; justify-content: flex-end; }
+.datasets button {
+  font-family: Inter, "Segoe UI", sans-serif;
+  text-align: left;
+  background: rgba(255, 253, 248, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px 9px;
+  min-width: 148px;
+}
+.datasets button.active { background: var(--ink); color: #f7f3ea; border-color: var(--ink); }
+.datasets .short { display: block; font-size: 13px; font-weight: 750; letter-spacing: 0.04em; }
+.datasets .count { display: block; margin-top: 2px; font-size: 11px; opacity: 0.75; }
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 280px;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex: none;
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field span { font-size: 11px; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.field input, .field select {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(520px, 1.45fr) minmax(360px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.theater, .panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.theater { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.stage-meta, .panel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  font-family: Inter, "Segoe UI", sans-serif;
+  flex: none;
+}
+.eyebrow { font-size: 11px; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.tag {
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #eef1ea;
+  color: #5d6d62;
+}
+.tag.client { background: var(--client-soft); color: var(--client); }
+.tag.supporter { background: var(--support-soft); color: var(--support); }
+.tag.gold { background: var(--gold-soft); color: var(--gold); }
+.tag.continuation { background: #eeeaf6; color: #694e92; }
+.room {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--room-wall) 0 58%, #ddc9ae 58% 59.2%, var(--room-floor) 59.2% 100%);
+}
+.window, .plant, .rug { position: absolute; }
+.window {
+  right: 8%;
+  top: 8%;
+  width: 64px;
+  height: 48px;
+  background: #d5e6df;
+  border: 8px solid #fffdf8;
+  box-shadow: 0 8px 0 rgba(90, 70, 40, 0.05);
+}
+.window:before {
+  content: "";
+  position: absolute;
+  left: 46%;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: #fffdf8;
+}
+.plant { left: 7%; bottom: 28%; width: 36px; height: 70px; }
+.plant i {
+  position: absolute;
+  width: 16px;
+  height: 28px;
+  background: #6e9468;
+  border-radius: 16px 0;
+}
+.plant i:nth-child(1) { left: 8px; top: 0; transform: rotate(-30deg); }
+.plant i:nth-child(2) { left: 18px; top: 8px; transform: rotate(20deg); }
+.plant i:nth-child(3) { left: 2px; top: 16px; transform: rotate(-70deg); }
+.pot {
+  position: absolute;
+  bottom: 0;
+  left: 6px;
+  width: 24px;
+  height: 22px;
+  background: #c9a27d;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+}
+.rug {
+  left: 24%;
+  right: 24%;
+  bottom: 11%;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #f0e2cc 0 46%, #e3c8a4 47% 70%, transparent 71%);
+}
+.people {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 4px;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  z-index: 2;
+}
+.avatar {
+  width: min(180px, 42%);
+  height: 100%;
+  text-align: center;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.sprite-wrap {
+  position: relative;
+  height: calc(100% - 48px);
+  max-height: 210px;
+  aspect-ratio: 120 / 210;
+  width: auto;
+  margin: 0 auto;
+}
+.sprite-wrap svg { width: 100%; height: 100%; }
+.avatar.speaking .sprite-wrap { animation: bob 1.7s ease-in-out infinite; }
+.avatar.client.speaking .sprite-wrap { filter: drop-shadow(0 10px 0 rgba(184, 90, 56, 0.08)); }
+.ring {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 6px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.avatar.speaking .ring { border-color: currentColor; background: rgba(255, 255, 255, 0.25); }
+.avatar.annotated .ring { border-color: var(--gold-line); box-shadow: 0 0 0 6px rgba(228, 199, 122, 0.25); }
+.avatar.client { color: var(--client); }
+.avatar.supporter { color: var(--support); }
+.name {
+  display: block;
+  margin-top: 2px;
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 750;
+}
+.role-label, .status {
+  display: block;
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.status { margin-top: 3px; }
+.avatar.speaking .status { color: inherit; font-weight: 750; }
+.mouth { transform-origin: center; }
+.avatar.speaking .mouth { animation: talk 0.45s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+@keyframes talk { 50% { transform: scaleY(0.35); } }
+.bubble {
+  position: relative;
+  z-index: 4;
+  flex: none;
+  margin: 8px 14px 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 10px 24px rgba(55, 42, 24, 0.06);
+  padding: 12px 14px 14px;
+}
+.bubble:after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.bubble.client { border-color: #f0d2c6; }
+.bubble.client:after { left: 18%; border-color: #f0d2c6; }
+.bubble.supporter { border-color: #cfe3dd; }
+.bubble.supporter:after { left: 78%; border-color: #cfe3dd; }
+.bubble.intro:after { left: calc(50% - 6px); }
+.bubble-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 750;
+  margin-bottom: 6px;
+}
+.bubble.client .bubble-head { color: var(--client); }
+.bubble.supporter .bubble-head { color: var(--support); }
+.bubble-text {
+  font-size: 15px;
+  line-height: 1.4;
+  max-height: 4.2em;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.playback { padding: 6px 14px 10px; border-top: 1px solid var(--line); font-family: Inter, "Segoe UI", sans-serif; flex: none; }
+.scrub-row, .play-row { display: flex; align-items: center; gap: 10px; }
+.scrub-row { padding-top: 12px; }
+.scrub { position: relative; flex: 1; }
+.scrub input { width: 100%; accent-color: var(--support); }
+.tom-tick {
+  position: absolute;
+  top: -14px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.counter { min-width: 92px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.play-row { margin-top: 6px; justify-content: space-between; }
+.play-group { display: flex; gap: 8px; align-items: center; }
+.icon-btn, .play {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 10px;
+  height: 38px;
+}
+.icon-btn { width: 38px; display: grid; place-items: center; }
+.icon-btn svg, .play svg { width: 16px; height: 16px; }
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  background: var(--support);
+  color: white;
+  border-color: var(--support);
+  font-weight: 700;
+  font-size: 14px;
+}
+.play .icon-pause { display: none; }
+.play.is-playing .icon-play { display: none; }
+.play.is-playing .icon-pause { display: block; }
+.speed { border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; background: transparent; color: var(--muted); font-size: 12px; }
+.hint { color: var(--muted); font-size: 12px; }
+.panel { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.tabs { display: flex; gap: 14px; }
+.tabs button {
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 6px 0;
+  position: relative;
+}
+.tabs button.active { color: var(--support); font-weight: 750; }
+.tabs button.active:after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -15px;
+  height: 3px;
+  background: var(--support);
+  border-radius: 3px 3px 0 0;
+}
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.badge[hidden] { display: none !important; }
+.panel-body { flex: 1; overflow: auto; padding: 16px 16px 20px; }
+.panel-body::-webkit-scrollbar, .bubble-text::-webkit-scrollbar { width: 8px; }
+.panel-body::-webkit-scrollbar-thumb, .bubble-text::-webkit-scrollbar-thumb { background: #ddd4c6; border-radius: 8px; }
+.turn { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; margin-bottom: 14px; }
+.mini {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.mini.client { background: var(--client-soft); }
+.mini.supporter { background: var(--support-soft); }
+.mini svg { width: 34px; height: 46px; margin-top: 12px; }
+.turn-meta {
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.turn-meta small { color: var(--muted); font-weight: 600; }
+.turn .text {
+  background: #f6f3ec;
+  border-radius: 4px 12px 12px 12px;
+  padding: 10px 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.turn.client .who { color: var(--client); }
+.turn.supporter .who { color: var(--support); }
+.turn.current .text { box-shadow: inset 0 0 0 1px #c9d5cc; }
+.turn.tom .text { background: var(--gold-soft); box-shadow: inset 3px 0 var(--gold-line); }
+.divider {
+  margin: 8px 0 14px;
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #694e92;
+  font-weight: 750;
+}
+.jump {
+  width: 100%;
+  text-align: left;
+  padding: 0;
+}
+.empty, .note {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.empty { padding: 28px 8px; text-align: center; }
+.gold-btn, .quiet {
+  font-family: Inter, "Segoe UI", sans-serif;
+  border-radius: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: white;
+  font-size: 13px;
+}
+.gold-btn { margin-top: 12px; background: var(--gold-soft); color: var(--gold); border-color: var(--gold-line); font-weight: 700; }
+.tom-intro { margin-bottom: 14px; }
+.tom-intro h2 { font-size: 22px; font-weight: 560; letter-spacing: -0.02em; }
+.quote {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--gold-line);
+  background: #fffaf0;
+  color: #3f3424;
+  line-height: 1.45;
+}
+.flags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+.state {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.state.probed { border-color: var(--gold-line); background: #fffdf8; }
+.state h3 {
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kind { font-weight: 700; color: var(--muted); letter-spacing: 0.06em; }
+.state.probed .kind { color: var(--gold); }
+.option {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+  color: #66716c;
+  line-height: 1.4;
+}
+.option b {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: #efeae2;
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+.option.correct { color: var(--ink); font-weight: 600; }
+.option.correct b { background: var(--gold); color: white; }
+.cf { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 8px; }
+.cf summary { cursor: pointer; font-family: Inter, "Segoe UI", sans-serif; font-weight: 700; font-size: 13px; }
+.cf h4 { margin: 12px 0 6px; font-size: 14px; }
+.cf-row { margin: 0 0 8px; }
+.cf-row span {
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 750;
+}
+.banner {
+  width: 100%;
+  text-align: left;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-line);
+  color: #5c3e0d;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-family: Inter, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.error {
+  max-width: 680px;
+  margin: 80px auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 28px;
+}
+.error code { display: block; margin-top: 12px; background: #f6f3ec; padding: 12px; border-radius: 8px; }
+@media (max-width: 980px) {
+  body { overflow: auto; height: auto; }
+  .app { height: auto; display: block; }
+  .workspace, .toolbar, .topbar { grid-template-columns: 1fr; display: grid; }
+  .topbar { display: block; }
+  .datasets { justify-content: flex-start; margin-top: 14px; flex-wrap: wrap; }
+  h1 { white-space: normal; }
+  .theater { min-height: 620px; height: auto; }
+  .panel { height: 560px; }
+  .room { min-height: 280px; }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <header class="topbar">
+    <div class="heading-block">
+      <div class="brand">Dialogue room · <strong>client / supporter</strong></div>
+      <h1 id="title">Loading conversations</h1>
+      <p class="lede" id="lede">Two avatars replay a saved dialogue. Ground-truth theory of mind appears on the annotated turn.</p>
+    </div>
+    <nav class="datasets" id="datasets" aria-label="Datasets"></nav>
+  </header>
+  <section class="toolbar">
+    <label class="field"><span>Dialogue</span><select id="dialogueSelect"></select></label>
+    <label class="field"><span>Filter</span><input id="filter" type="search" placeholder="Id or topic" autocomplete="off"></label>
+  </section>
+  <section class="workspace">
+    <div class="theater">
+      <div class="stage-meta">
+        <span class="eyebrow" id="taskLabel">Conversation</span>
+        <span class="tag" id="phaseTag">Ready</span>
+      </div>
+      <div class="bubble intro" id="bubble">
+        <div class="bubble-head"><span id="bubbleSpeaker">The dialogue</span><span id="bubbleTurn"></span></div>
+        <div class="bubble-text" id="bubbleText"></div>
+      </div>
+      <div class="room" id="room">
+        <div class="window" aria-hidden="true"></div>
+        <div class="plant" aria-hidden="true"><i></i><i></i><i></i><div class="pot"></div></div>
+        <div class="rug" aria-hidden="true"></div>
+        <div class="people" id="people"></div>
+      </div>
+      <div class="playback">
+        <div class="scrub-row">
+          <div class="scrub">
+            <button type="button" class="tom-tick" id="tomTick" hidden>ToM</button>
+            <input id="timeline" type="range" min="0" max="1" value="0" aria-label="Conversation position">
+          </div>
+          <span class="counter" id="counter">Start</span>
+        </div>
+        <div class="play-row">
+          <div class="play-group">
+            <button type="button" class="icon-btn" id="restart" aria-label="Restart">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="prev" aria-label="Previous turn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 6 9 12l6 6"/></svg>
+            </button>
+            <button type="button" class="play" id="play">
+              <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7Z" fill="currentColor"/></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24"><path d="M7 5h3v14H7Zm7 0h3v14h-3Z" fill="currentColor"/></svg>
+              <span id="playLabel">Play</span>
+            </button>
+            <button type="button" class="icon-btn" id="next" aria-label="Next turn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <span class="hint">Space plays · arrows step</span>
+          <select class="speed" id="speed" aria-label="Playback speed">
+            <option value="0.7">Slower</option>
+            <option value="1" selected>Natural</option>
+            <option value="1.7">Faster</option>
+            <option value="2.6">Fast</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="panel-top">
+        <nav class="tabs" aria-label="Details">
+          <button type="button" class="active" data-tab="conversation">Conversation</button>
+          <button type="button" data-tab="tom">Ground truth <span class="badge" id="tomBadge" hidden>ready</span></button>
+        </nav>
+        <span class="eyebrow" id="panelHint"></span>
+      </div>
+      <div class="panel-body" id="panel"></div>
+    </aside>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[ch]));
+const nice = (value) => String(value || "").replace(/[_-]/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+const DIM_LABEL = {
+  belief: "Belief", desires: "Desire", intentions: "Intention",
+  emotions: "Emotion", knowledge: "Knowledge", trust: "Trust"
+};
+const state = {
+  data: null, datasetId: "esc", filter: "", dialogue: null, step: 0,
+  tab: "conversation", speed: 1, timer: null, selectorKey: "", datasetKey: "", panelKey: ""
+};
+
+function dataset() {
+  return state.data.datasets.find((item) => item.id === state.datasetId) || state.data.datasets[0];
+}
+function filtered() {
+  const query = state.filter.trim().toLowerCase();
+  return dataset().dialogues.filter((item) => !query || item.id.toLowerCase().includes(query) || item.topic.toLowerCase().includes(query));
+}
+function tomStep(dialogue) {
+  const index = dialogue.turns.findIndex((turn) => turn.tom);
+  return index < 0 ? null : index + 1;
+}
+function active() {
+  return state.step > 0 ? state.dialogue.turns[state.step - 1] : null;
+}
+function delayFor(turn) {
+  const words = turn.text.trim() ? turn.text.trim().split(/\s+/).length : 1;
+  let base = 1500;
+  if (words > 3 && words <= 14) base = 1600 + words * 180;
+  else if (words > 14) base = Math.min(11000, 2800 + words * 70);
+  return base / state.speed;
+}
+function pause() {
+  if (state.timer) clearTimeout(state.timer);
+  state.timer = null;
+}
+function queue() {
+  const total = state.dialogue.turns.length;
+  const turn = state.dialogue.turns[state.step - 1];
+  if (!turn) { pause(); return; }
+  state.timer = setTimeout(() => {
+    state.timer = null;
+    if (state.step >= total) { render(); return; }
+    state.step += 1;
+    render();
+    queue();
+  }, delayFor(turn));
+}
+function play() {
+  const total = state.dialogue.turns.length;
+  if (!total) return;
+  if (state.timer) { pause(); render(); return; }
+  if (state.step === 0 || state.step >= total) state.step = Math.min(1, total);
+  render();
+  if (state.step < total) queue();
+}
+function move(delta) {
+  pause();
+  const total = state.dialogue.turns.length;
+  state.step = Math.max(0, Math.min(total, state.step + delta));
+  render();
+}
+function goTo(step) {
+  pause();
+  state.step = step;
+  render();
+}
+
+const sprite = (side) => {
+  const shirt = side === "client" ? "#c46a45" : "#2f6f62";
+  const hair = side === "client" ? "#5a3b2e" : "#24302c";
+  const skin = side === "client" ? "#efc09a" : "#e7b48a";
+  const pants = "#3d4a55";
+  const eyes = side === "client"
+    ? '<circle cx="54" cy="64" r="2.1" fill="#24302c"/><circle cx="72" cy="64" r="2.1" fill="#24302c"/>'
+    : '<circle cx="44" cy="64" r="2.1" fill="#24302c"/><circle cx="64" cy="64" r="2.1" fill="#24302c"/>';
+  const glasses = side === "supporter"
+    ? '<circle cx="48" cy="63" r="7" fill="none" stroke="#24302c" stroke-width="1.3"/><circle cx="68" cy="63" r="7" fill="none" stroke="#24302c" stroke-width="1.3"/><path d="M55 63h6" stroke="#24302c" stroke-width="1.3"/>'
+    : "";
+  return `<svg viewBox="0 0 120 210" aria-hidden="true">
+    <ellipse cx="60" cy="196" rx="28" ry="6" fill="#00000014"/>
+    <rect x="44" y="132" width="12" height="48" rx="4" fill="${pants}"/>
+    <rect x="64" y="132" width="12" height="48" rx="4" fill="${pants}"/>
+    <rect x="40" y="176" width="18" height="8" rx="2" fill="#2c261f"/>
+    <rect x="64" y="176" width="18" height="8" rx="2" fill="#2c261f"/>
+    <path d="M34 86h52v42c0 8-8 14-16 14H50c-8 0-16-6-16-14Z" fill="${shirt}"/>
+    <rect x="24" y="92" width="12" height="28" rx="6" fill="${shirt}"/>
+    <rect x="84" y="92" width="12" height="28" rx="6" fill="${shirt}"/>
+    <circle cx="26" cy="124" r="6" fill="${skin}"/>
+    <circle cx="94" cy="124" r="6" fill="${skin}"/>
+    <circle cx="60" cy="62" r="26" fill="${skin}"/>
+    <path d="M36 52c6-24 42-26 50-4-8 2-14-6-25-6s-18 8-25 10Z" fill="${hair}"/>
+    ${eyes}${glasses}
+    <path class="mouth" d="M52 76c4 4 12 4 16 0" fill="none" stroke="#a15b48" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+};
+
+function renderPeople() {
+  const dialogue = state.dialogue;
+  const turn = active();
+  const gold = turn && turn.tom;
+  $("people").innerHTML = ["client", "supporter"].map((side) => {
+    const role = dialogue.roles[side] || side;
+    const speaking = turn && turn.side === side;
+    const annotated = gold && speaking;
+    let status = "Waiting";
+    if (turn) status = speaking ? (gold ? "Annotated turn" : "Speaking") : "Listening";
+    return `<div class="avatar ${side}${speaking ? " speaking" : ""}${annotated ? " annotated" : ""}">
+      <div class="sprite-wrap"><span class="ring"></span>${sprite(side)}</div>
+      <span class="name">${esc(nice(role))}</span>
+      <span class="role-label">${side === "client" ? "Client" : "Supporter"}</span>
+      <span class="status">${esc(status)}</span>
+    </div>`;
+  }).join("");
+}
+
+function renderStage() {
+  const dialogue = state.dialogue;
+  const turn = active();
+  const total = dialogue.turns.length;
+  const mark = tomStep(dialogue);
+  $("title").textContent = dialogue.id + " · " + dialogue.topic;
+  $("title").title = dialogue.id + " · " + dialogue.topic;
+  $("lede").textContent = dataset().name + " · " + (dialogue.roles.client ? nice(dialogue.roles.client) : "Client") + " and " + (dialogue.roles.supporter ? nice(dialogue.roles.supporter) : "Supporter");
+  $("taskLabel").textContent = dialogue.task || dataset().name;
+  const bubble = $("bubble");
+  bubble.classList.remove("client", "supporter", "intro");
+  if (!turn) {
+    bubble.classList.add("intro");
+    $("phaseTag").className = "tag";
+    $("phaseTag").textContent = "Before the first turn";
+    $("bubbleSpeaker").textContent = "The shared topic";
+    $("bubbleTurn").textContent = total + " turns";
+    $("bubbleText").textContent = dialogue.topic + "\n\nPress play. Ground truth opens on the annotated turn.";
+  } else {
+    bubble.classList.add(turn.side);
+    const gold = !!turn.tom;
+    $("phaseTag").className = "tag " + (gold ? "gold" : turn.phase === "continuation" ? "continuation" : turn.side);
+    $("phaseTag").textContent = gold ? "Ground truth turn" : turn.phase === "continuation" ? "Continuation" : (turn.side === "client" ? "Client" : "Supporter");
+    $("bubbleSpeaker").textContent = nice(turn.speaker);
+    $("bubbleTurn").textContent = (gold ? "Ground truth · " : "") + "Turn " + state.step;
+    $("bubbleText").textContent = turn.text || "…";
+    $("bubbleText").scrollTop = 0;
+  }
+  renderPeople();
+  $("timeline").max = String(total);
+  $("timeline").value = String(state.step);
+  $("counter").textContent = state.step === 0 ? "Start" : "Turn " + state.step + " / " + total;
+  $("prev").disabled = state.step === 0;
+  $("next").disabled = state.step >= total;
+  const tick = $("tomTick");
+  if (mark == null || total === 0) tick.hidden = true;
+  else {
+    tick.hidden = false;
+    tick.style.left = (mark / total * 100) + "%";
+    tick.title = "Jump to ground truth on turn " + mark;
+  }
+  const playing = !!state.timer;
+  $("play").classList.toggle("is-playing", playing);
+  $("playLabel").textContent = playing ? "Pause" : (state.step >= total && total ? "Replay" : "Play");
+}
+
+function renderSelectors() {
+  const datasetKey = state.data.datasets.map((item) => item.id).join(",") + "|" + dataset().id;
+  if (datasetKey !== state.datasetKey) {
+    state.datasetKey = datasetKey;
+    $("datasets").innerHTML = state.data.datasets.map((item) => {
+      const active = item.id === dataset().id ? " active" : "";
+      return `<button type="button" class="${active}" data-dataset="${esc(item.id)}"><span class="short">${esc(item.short)}</span><span class="count">${item.dialogues.length} dialogues</span></button>`;
+    }).join("");
+    $("datasets").querySelectorAll("button").forEach((button) => button.addEventListener("click", () => {
+      if (button.dataset.dataset === state.datasetId) return;
+      state.datasetId = button.dataset.dataset;
+      state.filter = "";
+      $("filter").value = "";
+      choose(filtered()[0] || dataset().dialogues[0]);
+    }));
+  }
+  const key = state.datasetId + "|" + state.filter + "|" + (state.dialogue && state.dialogue.id);
+  if (key === state.selectorKey) return;
+  state.selectorKey = key;
+  const rows = filtered();
+  const varied = new Set(dataset().dialogues.map((item) => item.topic)).size > 1;
+  $("dialogueSelect").innerHTML = rows.map((item) => {
+    const label = varied ? item.id + " · " + item.topic : item.id;
+    return `<option value="${esc(item.id)}">${esc(label)}</option>`;
+  }).join("") || `<option value="">No matches</option>`;
+  if (state.dialogue) $("dialogueSelect").value = state.dialogue.id;
+}
+
+function summary(tom) {
+  return tom.states.map((item) => (DIM_LABEL[item.dimension] || nice(item.dimension)) + " " + item.correct).join(" · ");
+}
+function renderConversation() {
+  const shown = state.dialogue.turns.slice(0, state.step);
+  if (!shown.length) {
+    return `<div class="empty"><p>Press play to let the conversation unfold one turn at a time.</p></div>`;
+  }
+  let html = "";
+  let marked = false;
+  const mark = tomStep(state.dialogue);
+  if (mark != null && state.step >= mark) {
+    const tom = state.dialogue.turns[mark - 1].tom;
+    html += `<button type="button" class="banner" id="openTom">Ground truth is available · ${esc(summary(tom))}. Open the full labels.</button>`;
+  }
+  shown.forEach((turn, index) => {
+    if (turn.phase === "continuation" && !marked) {
+      marked = true;
+      html += `<div class="divider">Continuation</div>`;
+    }
+    const current = index + 1 === state.step;
+    html += `<article class="turn ${turn.side}${turn.tom ? " tom" : ""}${current ? " current" : ""}">
+      <div class="mini ${turn.side}">${sprite(turn.side)}</div>
+      <div>
+        <button type="button" class="jump" data-jump="${index + 1}">
+          <div class="turn-meta"><span class="who">${esc(nice(turn.speaker))}${turn.tom ? " · ground truth" : ""}</span><small>${esc(turn.id)} · ${index + 1}</small></div>
+        </button>
+        <div class="text">${esc(turn.text || "…")}</div>
+      </div>
+    </article>`;
+  });
+  return html;
+}
+function renderTom() {
+  const dialogue = state.dialogue;
+  const mark = tomStep(dialogue);
+  if (mark == null) return `<div class="empty"><p>This dialogue has no ground-truth theory-of-mind label.</p></div>`;
+  const turn = dialogue.turns[mark - 1];
+  if (state.step < mark) {
+    return `<div class="empty"><p>Ground truth is attached to ${esc(nice(turn.speaker))}’s turn ${mark}${turn.id ? " (" + esc(turn.id) + ")" : ""}. It stays hidden until that turn is spoken.</p><button type="button" class="gold-btn" id="jumpTom">Show that turn</button></div>`;
+  }
+  const tom = turn.tom;
+  const probed = dialogue.probed.length ? dialogue.probed.join(", ") : "none marked";
+  const prospective = dialogue.prospective.length ? dialogue.prospective.join(", ") : "none marked";
+  let html = `<div class="tom-intro"><h2>Ground truth</h2><p class="note">${esc(nice(turn.speaker))}’s mental state on turn ${mark}, about ${esc(nice(tom.about || dialogue.roles.supporter || "the supporter"))}. The gold letter is the dataset’s correct answer.</p></div>`;
+  html += `<div class="quote">${esc(turn.text)}</div>`;
+  html += `<div class="flags"><span class="tag gold">Probed · ${esc(probed)}</span><span class="tag">Prospective · ${esc(prospective)}</span></div>`;
+  html += `<div class="flags">` + tom.states.map((item) => `<span class="tag gold">${esc(DIM_LABEL[item.dimension] || nice(item.dimension))} ${esc(item.correct)}</span>`).join("") + `</div>`;
+  html += tom.states.map((item) => {
+    const ordered = item.options.filter((option) => option.letter === item.correct).concat(item.options.filter((option) => option.letter !== item.correct));
+    const options = ordered.map((option) => {
+      const correct = option.letter === item.correct;
+      return `<div class="option${correct ? " correct" : ""}"><b>${esc(option.letter)}</b><span>${esc(option.text)}</span></div>`;
+    }).join("");
+    return `<article class="state ${esc(item.kind)}"><h3>${esc(DIM_LABEL[item.dimension] || nice(item.dimension))}<span class="kind">${esc(item.kind)}</span></h3>${options}</article>`;
+  }).join("");
+  if (tom.counterfactuals.length) {
+    html += `<details class="cf"><summary>Counterfactual alternatives</summary><p class="note">These are alternate states stored beside the label. They are not the correct answers.</p>`;
+    html += tom.counterfactuals.map((block) => {
+      const rows = block.states.map((row) => `<div class="cf-row"><span>${esc(DIM_LABEL[row.dimension] || nice(row.dimension))}</span><p>${esc(row.text)}</p></div>`).join("");
+      return `<h4>If ${esc(DIM_LABEL[block.dimension] || nice(block.dimension)).toLowerCase()} were different</h4>${rows}`;
+    }).join("");
+    html += `</details>`;
+  }
+  return html;
+}
+function keepVisible(container, element) {
+  const cRect = container.getBoundingClientRect();
+  const eRect = element.getBoundingClientRect();
+  if (eRect.top < cRect.top) container.scrollTop -= cRect.top - eRect.top + 8;
+  else if (eRect.bottom > cRect.bottom) container.scrollTop += eRect.bottom - cRect.bottom + 8;
+}
+function renderPanel() {
+  const body = $("panel");
+  const mark = tomStep(state.dialogue);
+  const revealed = mark != null && state.step >= mark;
+  const key = [state.tab, state.dialogue.id, state.datasetId, state.tab === "conversation" ? state.step : revealed].join("|");
+  document.querySelectorAll("[data-tab]").forEach((button) => button.classList.toggle("active", button.dataset.tab === state.tab));
+  $("tomBadge").hidden = !revealed;
+  $("panelHint").textContent = state.tab === "tom" ? "Correct labels" : (state.step ? state.step + " spoken" : "Not started");
+  if (key === state.panelKey) return;
+  state.panelKey = key;
+  body.innerHTML = state.tab === "tom" ? renderTom() : renderConversation();
+  body.querySelectorAll("[data-jump]").forEach((button) => button.addEventListener("click", () => goTo(Number(button.dataset.jump))));
+  const open = $("openTom");
+  if (open) open.addEventListener("click", () => { state.tab = "tom"; renderPanel(); });
+  const jump = $("jumpTom");
+  if (jump) jump.addEventListener("click", () => goTo(mark));
+  if (state.tab === "conversation") {
+    const current = body.querySelector(".current");
+    if (current) keepVisible(body, current);
+  } else body.scrollTop = 0;
+}
+function render() {
+  renderSelectors();
+  renderStage();
+  renderPanel();
+}
+function choose(dialogue) {
+  pause();
+  state.dialogue = dialogue;
+  state.step = 0;
+  state.tab = "conversation";
+  state.selectorKey = "";
+  state.panelKey = "";
+  render();
+}
+
+function boot(data) {
+  state.data = data;
+  if (!data.datasets.length) {
+    $("app").innerHTML = `<div class="error"><h1>No dialogues loaded.</h1><p>${esc((data.warnings || []).join(" "))}</p></div>`;
+    return;
+  }
+  state.datasetId = data.datasets[0].id;
+  choose(data.datasets[0].dialogues[0]);
+  $("dialogueSelect").addEventListener("change", () => {
+    const next = dataset().dialogues.find((item) => item.id === $("dialogueSelect").value);
+    if (next) choose(next);
+  });
+  $("filter").addEventListener("input", () => {
+    state.filter = $("filter").value;
+    const rows = filtered();
+    if (rows.length && !rows.some((item) => item.id === state.dialogue.id)) choose(rows[0]);
+    else { state.selectorKey = ""; renderSelectors(); }
+  });
+  $("play").addEventListener("click", play);
+  $("prev").addEventListener("click", () => move(-1));
+  $("next").addEventListener("click", () => move(1));
+  $("restart").addEventListener("click", () => goTo(0));
+  $("timeline").addEventListener("input", () => goTo(Number($("timeline").value)));
+  $("tomTick").addEventListener("click", () => { const mark = tomStep(state.dialogue); if (mark != null) goTo(mark); });
+  $("speed").addEventListener("change", () => { state.speed = Number($("speed").value) || 1; });
+  document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => {
+    state.tab = button.dataset.tab;
+    renderPanel();
+  }));
+  document.addEventListener("keydown", (event) => {
+    if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+    if (event.code === "Space") { event.preventDefault(); play(); }
+    else if (event.key === "ArrowRight") { event.preventDefault(); move(1); }
+    else if (event.key === "ArrowLeft") { event.preventDefault(); move(-1); }
+  });
+}
+
+fetch("/api/data").then((response) => {
+  if (!response.ok) throw new Error("bad status");
+  return response.json();
+}).then(boot).catch(() => {
+  $("app").innerHTML = `<div class="error"><h1>The dialogue viewer needs its local server.</h1><p>From the sotopia folder, run:</p><code>python DialTom_visualizer.py</code></div>`;
+});
+</script>
+</body>
+</html>
