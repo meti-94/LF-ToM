@@ -55,7 +55,7 @@ dev = [
     "types-setuptools",
     "types-requests",
     "types-tqdm",
-    "types-protobuf==4.24.0.4",
+    "types-protobuf==7.35.1.20261122",
     "types-pyaudio",
     "lxml-stubs",
     "pandas-stubs",
